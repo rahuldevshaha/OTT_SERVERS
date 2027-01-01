@@ -1,0 +1,20 @@
+{
+  "watch": [
+    "server.js",
+    "app.js",
+    "src",
+    "public"
+  ],
+  "ext": "js,mjs,cjs,json,html,css",
+  "ignore": [
+    "node_modules/**",
+    "outputs/**",
+    "tmp/**",
+    "bin/**",
+    "logs/**",
+    "coverage/**",
+    ".git/**",
+    "**/*.log"
+  ],
+  "delay": "500ms"
+}

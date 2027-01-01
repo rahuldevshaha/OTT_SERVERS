@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>FrameVault — Video Processing Studio</title>
+  <link rel="stylesheet" href="/css/index.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><div class="brand"><div class="logo">▶</div><span>FRAMEVAULT <span style="color:#8e83ff">STUDIO</span></span></div><div class="topnote">Private video processing workspace</div></header>
+    <section class="hero"><div class="eyebrow">Video pipeline · HLS · TikTok CDN</div><h1>Your video, processed with precision.</h1><p>Upload a source video, configure output quality, and manage every processed video from one clean workspace.</p></section>
+    <section class="fb-auth" id="facebook" hidden aria-label="Facebook Page connection">
+      <div class="fb-icon" aria-hidden="true">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.4.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.4-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>
+        </svg>
+      </div>
+      <div class="fb-info" aria-live="polite">
+        <strong id="fbTitle">Facebook Page</strong>
+        <div id="fbDetail"></div>
+        <div id="fbNotice"></div>
+      </div>
+      <div id="fbActions">
+        <button type="button" class="refresh" id="fbVerify" hidden>Verify</button>
+        <button type="submit" form="fbLoginForm" class="refresh" id="fbConnect">Connect Facebook</button>
+        <button type="button" class="refresh" id="fbDisconnect" hidden>Disconnect</button>
+      </div>
+    </section>
+    <section class="fb-auth" id="xPanel" hidden aria-label="X account">
+      <div class="fb-icon" aria-hidden="true">X</div>
+      <div class="fb-info" aria-live="polite">
+        <strong id="xTitle">X (Twitter)</strong>
+        <div id="xDetail"></div>
+        <div id="xCallback"></div>
+        <div id="xNotice"></div>
+      </div>
+      <form id="xActions" method="post" action="/auth/x/connect">
+        <button class="refresh" type="submit" id="xConnect" hidden>Connect X</button>
+        <button class="refresh" type="button" id="xDisconnect" hidden>Disconnect</button>
+      </form>
+    </section>
+    <div class="layout">
+      <section class="panel">
+        <div class="panel-head"><h2>New video</h2><p>Configure your conversion before uploading.</p></div>
+        <div class="panel-body">
+          <form id="uploadForm" action="/upload" method="post" enctype="multipart/form-data">
+            <div class="field" id="workflowBox" hidden>
+              <label for="workflow">UPLOAD METHOD</label>
+              <select id="workflow" aria-describedby="directNote">
+                <option value="standard">Standard · Existing platforms</option>
+                <option value="direct">Facebook Direct · MP4 only</option>
+                <option value="both">Standard + Facebook Direct</option>
+                <option value="x" disabled hidden>X (Twitter) · MP4 only</option>
+                <option value="x-both" disabled hidden>Standard + X (Twitter)</option>
+              </select>
+              <p class="tip" id="directNote"></p>
+            </div>
+            <div class="field"><label for="videoFile">SOURCE VIDEO</label><div class="filebox"><input id="videoFile" type="file" name="video" accept="video/*" required /></div></div>
+            <div class="processing-header" id="processingHeader" hidden>
+              <div>
+                <label for="includeStandard">Standard processing</label>
+                <p id="processingHint">Create HLS and send PNGs to enabled platforms.</p>
+              </div>
+              <label class="processing-switch">
+                <input id="includeStandard" type="checkbox" role="switch" aria-label="Standard processing" aria-describedby="processingHint" aria-controls="standardControls" />
+                <span aria-hidden="true"></span>
+              </label>
+            </div>
+            <fieldset id="standardControls" aria-label="Standard encoding controls">
+            <div class="grid2">
+              <div class="field"><label for="mode">CARRIER MODE</label><select id="mode" name="mode"><option value="robust" selected>Robust · Reed-Solomon</option><option value="lossless">Lossless · Exact pixels</option></select></div>
+              <div class="field"><label for="quality">OUTPUT RESOLUTION</label><select id="quality" name="quality"><option value="source" selected>Original / Source</option><option value="144p">144p</option><option value="240p">240p</option><option value="360p">360p</option><option value="480p">480p</option><option value="720p">720p · HD</option><option value="1080p">1080p · Full HD</option><option value="1440p">1440p · 2K</option><option value="2160p">2160p · 4K</option><option value="4320p">4320p · 8K</option></select></div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="bitrateChoice">VIDEO BITRATE</label><select id="bitrateChoice" name="bitrateChoice"><option value="auto" selected>Auto · CRF quality</option><option value="500k">500 Kbps</option><option value="1000k">1 Mbps</option><option value="1500k">1.5 Mbps</option><option value="2500k">2.5 Mbps</option><option value="4000k">4 Mbps</option><option value="5000k">5 Mbps</option><option value="8000k">8 Mbps</option><option value="12000k">12 Mbps</option><option value="20000k">20 Mbps</option><option value="manual">Manual bitrate…</option></select></div>
+              <div class="field" id="manualField" hidden><label for="bitrateManual">MANUAL BITRATE</label><input class="input" id="bitrateManual" name="bitrateManual" type="text" placeholder="e.g. 3500k or 5M" disabled /></div>
+              <div class="field" id="crfField"><label for="crf">CRF QUALITY</label><input class="input" id="crf" type="number" name="crf" value="18" min="0" max="51" /></div>
+            </div>
+            <div class="grid2">
+              <div class="field"><label for="preset">ENCODER PRESET</label><select id="preset" name="preset"><option>ultrafast</option><option>veryfast</option><option>fast</option><option selected>medium</option><option>slow</option><option>slower</option><option>veryslow</option></select></div>
+              <div class="field"><label for="seg">HLS SEGMENT DURATION</label><select id="seg" name="seg"><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="6">6 seconds</option><option value="10" selected>10 seconds</option></select></div>
+            </div>
+            </fieldset>
+            <button class="primary" id="submitBtn" type="submit">Upload &amp; process video <span aria-hidden="true">↗</span></button>
+            <p class="tip" id="qualityTip">8K upscaling does not restore missing detail. Higher resolutions and bitrates require more CPU time, memory, and disk space.</p>
+          </form>
+          <div class="status" id="status" role="status" aria-live="polite"></div>
+          <section class="progress-panel hidden" id="progressPanel" aria-live="polite">
+            <div class="progress-top"><span id="progressStage">Preparing upload…</span><strong id="progressPercent">0%</strong></div>
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="progress-detail" id="progressDetail">Waiting for source video</div>
+            <div class="progress-steps" id="progressSteps">
+              <div class="progress-step" data-stage="upload"><i class="dot"></i>Video upload</div>
+              <div class="progress-step" data-stage="chunk"><i class="dot"></i>Video chunking</div>
+              <div class="progress-step" data-stage="png"><i class="dot"></i>PNG creation + encryption</div>
+              <div class="progress-step" data-stage="tiktok"><i class="dot"></i>TikTok image upload</div>
+              <div class="progress-step" data-stage="register"><i class="dot"></i>Material registration</div>
+              <div class="progress-step" data-stage="m3u8"><i class="dot"></i>M3U8 creation</div>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head library-head"><div><h2>Uploaded videos</h2><p>Your processed video library and playback links.</p></div><button class="refresh" id="refreshBtn" type="button">↻ Refresh</button></div>
+        <div class="video-list" id="videoList"><div class="empty"><span class="spinner"></span>Loading video library…</div></div>
+      </section>
+    </div>
+  </main>
+  <form hidden id="fbLoginForm" action="/auth/facebook/connect" method="post"></form>
+  <script src="/js/facebook-auth.js"></script>
+  <script src="/js/facebook-direct-library.js"></script>
+  <script src="/js/x-library.js"></script>
+  <script>
+    const form=document.getElementById('uploadForm'),statusBox=document.getElementById('status'),submitBtn=document.getElementById('submitBtn');
+    const bitrateChoice=document.getElementById('bitrateChoice'),bitrateManual=document.getElementById('bitrateManual'),crf=document.getElementById('crf');
+    const progressPanel=document.getElementById('progressPanel'),progressFill=document.getElementById('progressFill'),progressPercent=document.getElementById('progressPercent'),progressStage=document.getElementById('progressStage'),progressDetail=document.getElementById('progressDetail');
+    const workflow=document.getElementById('workflow'), fileInput=document.getElementById('videoFile');
+    const includeStandard=document.getElementById('includeStandard');
+    const standardControls=document.getElementById('standardControls');
+    const directNote=document.getElementById('directNote');
+    const originalLabel=submitBtn.innerHTML;
+    let directConfig={},xConfig={};
+    const isXMode=mode=>mode==='x'||mode==='x-both';
+
+    function syncBitrate(){
+      const manual=bitrateChoice.value==='manual';
+      document.getElementById('manualField').hidden=!manual;
+      document.getElementById('crfField').hidden=manual;
+      // An inactive manual value must never override a preset or Auto on the server.
+      bitrateManual.disabled=!manual;
+      bitrateManual.required=manual && !standardControls.disabled;
+      crf.disabled=bitrateChoice.value!=='auto';
+    }
+    function updateWorkflow(){
+      const only=workflow.value==='direct'||workflow.value==='x', normal=workflow.value==='standard';
+      fileInput.accept=normal?'video/*':'.mp4,video/mp4';
+      document.getElementById('processingHeader').hidden=normal;
+      includeStandard.checked=!only;
+      // Keep every Standard setting visible. Disabled fields are omitted from FormData.
+      standardControls.disabled=only;
+      syncBitrate();
+      document.getElementById('progressSteps').style.display=only?'none':'';
+      document.getElementById('qualityTip').hidden=only;
+      directNote.hidden=normal;
+      if(isXMode(workflow.value)){
+        const note=xConfig.saveLibrary?'Request a save to your X Media Library.':'Temporary X upload. A playable MP4 may expire.';
+        directNote.textContent=xConfig.configError
+          ? xConfig.configError+(only?'':' Standard processing will still run.')
+          : note+' No public post. X API fees may apply. Limit '+xConfig.maxMB+' MiB.'+(only?'':' Keep a separate local HLS copy.');
+        submitBtn.disabled=only&&Boolean(xConfig.configError);
+        submitBtn.textContent=only?'Upload MP4 to X':'Process video + upload original MP4 to X';
+        return;
+      }
+      directNote.textContent=directConfig.published
+        ? 'Facebook Direct publishes the original MP4 to your Page.'
+        : 'Facebook Direct uploads the original MP4 as an unpublished video.';
+      const error=directConfig.configError;
+      submitBtn.disabled=only && Boolean(error);
+      if(!normal && error){
+        directNote.textContent='Facebook Direct · '+error+(directConfig.loginIssue?'':'. Update .env, restart the server and reload.')+
+          (only?'':' Standard uploads will still run.');
+      }
+      submitBtn.innerHTML=only?'Upload MP4 to Facebook':normal?originalLabel:'Process video + upload original MP4 to Facebook';
+    }
+    function changeWorkflow(){
+      lastDirectJob=null;
+      // Do not relabel a previous job's progress when choosing another upload method.
+      progressPanel.classList.add('hidden');
+      statusBox.textContent='';
+      updateWorkflow();
+    }
+    bitrateChoice.addEventListener('change',syncBitrate);
+    workflow.addEventListener('change',changeWorkflow);
+    includeStandard.addEventListener('change',()=>{
+      workflow.value=isXMode(workflow.value)?(includeStandard.checked?'x-both':'x'):(includeStandard.checked?'both':'direct');
+      changeWorkflow();
+    });
+    submitBtn.disabled=true;
+    let optionsReady=false;
+    async function reloadOptions(){
+      try{
+        const response=await fetch('/api/facebook-direct/options',{cache:'no-store'});
+        if(!response.ok)throw Error();
+        const o=await response.json();
+        directConfig=o;
+        xConfig=await xDashboard.options();
+        for(const item of workflow.options){
+          if(item.value==='standard')continue;
+          item.disabled=item.hidden=!(isXMode(item.value)?xConfig.enabled&&!xConfig.blocked:o.enabled);
+        }
+        if(!optionsReady)workflow.value=o.enabled?o.mode:'standard';
+        else if(workflow.selectedOptions[0]?.disabled)workflow.value='standard';
+        optionsReady=true;
+        document.getElementById('workflowBox').hidden=!o.enabled&&(!xConfig.enabled||xConfig.blocked);
+        updateWorkflow();
+      }catch{
+        submitBtn.disabled=true;
+        statusBox.textContent='Could not load upload settings. Refresh this page before uploading.';
+      }
+    }
+    facebookLogin.refresh().then(reloadOptions);
+    function renderProgress(p){
+      const failed=p.stage==='Failed';
+      progressPanel.classList.remove('hidden');
+      progressFill.style.width=failed?'0%':p.percent+'%';
+      progressPercent.textContent=failed?'':p.percent+'%';
+      progressStage.textContent=p.stage;
+      progressStage.style.color=failed?'var(--danger)':'';
+      progressDetail.textContent=p.detail||'';
+      const n=p.percent>=100?6:p.percent>=95?5:p.percent>=90?4:p.percent>=68?3:p.percent>=40?2:p.percent>=10?1:0;
+      document.querySelectorAll('.progress-step').forEach((el,i)=>{
+        el.classList.toggle('done',!failed&&i<n);
+        el.classList.toggle('active',!failed&&i===n&&p.percent<100);
+      });
+    }
+    let libraryRequest, lastDirectJob;
+    async function loadVideos(){
+      libraryRequest?.abort();
+      libraryRequest=new AbortController();
+      const {signal}=libraryRequest;
+      const list=document.getElementById('videoList');
+      list.innerHTML='<div class="empty"><span class="spinner"></span>Loading video library…</div>';
+      try{
+        const response=await fetch('/api/videos',{cache:'no-store',signal});
+        if(!response.ok) throw new Error(`Library request failed (${response.status})`);
+        const payload=await response.json();
+        if(signal.aborted)return;
+        const videos=Array.isArray(payload.videos)?payload.videos:[];
+        if(!videos.length){list.innerHTML='<div class="empty">No processed videos yet. Upload your first video to get started.</div>';return;}
+        list.replaceChildren();
+        for(const video of videos){
+          const card=document.createElement('article');card.className='video-card';
+          const title=document.createElement('div');title.className='video-title';title.textContent=video.name||`Video ${String(video.id).slice(0,8)}`;
+          const meta=document.createElement('div');meta.className='meta';
+          const fields=[video.quality||'source',video.resolution||'source',video.bitrate||'auto-CRF',video.uploadedAt?new Date(video.uploadedAt).toLocaleString(): ''];
+          for(const value of fields){const span=document.createElement('span');span.textContent=value;meta.append(span);}
+          const state=document.createElement('span');state.className=`tag ${(video.tiktokReady||video.imgbbReady||video.customServerReady||video.internetArchiveReady||video.backblazeReady||video.telegramReady||video.facebookReady||video.r2Ready)?'ok':video.localReady?'warn':''}`;state.textContent=video.facebookReady?'Facebook playlist ready':video.r2Ready?'Cloudflare R2 ready':video.telegramReady?'Telegram ready':video.backblazeReady?'Backblaze B2 ready':video.internetArchiveReady?'Internet Archive ready':video.customServerReady?'Custom Server ready':video.imgbbReady?'ImgBB ready':video.tiktokReady?'TikTok ready':video.localReady?'Local ready · upload unavailable':(video.status||'Processing');meta.append(state);
+          const actions=document.createElement('div');actions.className='actions';
+          const addLink=(label,url,play=false)=>{if(!url)return;const a=document.createElement('a');a.href=url;a.textContent=label;if(play)a.className='play';a.target='_blank';a.rel='noopener';actions.append(a);};
+          if(video.xUploaded||video.xError){
+            const badge=video.localReady?document.createElement('span'):state;
+            if(video.localReady){
+              meta.append(badge);
+              if(state.textContent==='Local ready · upload unavailable')state.textContent='Local HLS ready';
+            }
+            if(video.xUploaded)xDashboard.card(video,badge,actions,signal);
+            else{badge.className='tag failed';badge.textContent='X · '+video.xError;}
+          }
+          if(video.directUploaded){
+            const badge=video.localReady?document.createElement('span'):state;
+            if(badge!==state)meta.append(badge);
+            mountDirectPlay(video,badge,actions,signal,(phase,label)=>{
+              if(video.id!==lastDirectJob)return;
+              statusBox.textContent=label;
+              progressDetail.textContent=phase==='ready'?'Your MP4 is ready to play.':label;
+            });
+          }
+          if(video.localReady)addLink('Play local',video.playerUrl,true);addLink('Local M3U8',video.localPlaylist);if(video.tiktokReady){addLink('Play TikTok',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=tiktok`,true);addLink('TikTok M3U8',video.tiktokPlaylist);}if(video.imgbbReady){addLink('Play ImgBB',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=imgbb`,true);addLink('ImgBB M3U8',video.imgbbPlaylist);}if(video.customServerReady){addLink('Play Custom Server',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=custom`,true);addLink('Custom Server M3U8',video.customServerPlaylist);}if(video.internetArchiveReady){addLink('Play Internet Archive',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=internet-archive`,true);addLink('Internet Archive M3U8',video.internetArchivePlaylist);}if(video.backblazeReady){addLink('Play Backblaze B2',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=backblaze`,true);addLink('Backblaze B2 M3U8',video.backblazePlaylist);}if(video.telegramReady){addLink('Play Telegram',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=telegram`,true);addLink('Telegram M3U8',video.telegramPlaylist);}if(video.facebookReady){addLink('Play Facebook',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=facebook`,true);addLink('Facebook M3U8',video.facebookPlaylist);}if(video.r2Ready){addLink('Play Cloudflare R2',`/pages/player.html?key=${encodeURIComponent(video.id)}&source=r2`,true);addLink('Cloudflare R2 M3U8',video.r2Playlist);}
+          card.append(title,meta,actions);list.append(card);
+        }
+      }catch(error){if(signal.aborted)return;list.innerHTML='';const message=document.createElement('div');message.className='empty';message.textContent=`Could not load video library: ${error.message}`;list.append(message);}
+    }
+    async function pollProgress(id,signal){
+      while(!signal.aborted){
+        try{
+          const r=await fetch(`/api/progress/${id}?pending=1`,{cache:'no-store',signal});
+          if(r.status===200){
+            const p=await r.json();
+            if(signal.aborted)return;
+            renderProgress(p);
+            if(p.terminal===true||['Completed','Completed with TikTok error','Completed with upload error','Failed'].includes(p.stage))return;
+          }
+        }catch{if(signal.aborted)return}
+        await new Promise(resolve=>setTimeout(resolve,500));
+      }
+    }
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();
+      if(submitBtn.disabled)return;
+      const chosen=workflow.value;
+      const standard=chosen!=='direct'&&chosen!=='x';
+      if(isXMode(chosen)&&fileInput.files[0]?.size>xConfig.maxMB*1048576){
+        statusBox.textContent='Choose an MP4 up to '+xConfig.maxMB+' MiB for X.';
+        return;
+      }
+      lastDirectJob=null;
+      if(standard && bitrateChoice.value==='manual' && !bitrateManual.value.trim()){
+        statusBox.textContent='Enter a manual bitrate, for example 3500k or 5M.';
+        return;
+      }
+      submitBtn.disabled=true;
+      facebookLogin.lock(true);xDashboard.lock(true);
+      submitBtn.textContent='Processing…';
+      statusBox.textContent='';
+      renderProgress({stage:'Uploading video',percent:0,detail:'Preparing source upload'});
+      const polling=new AbortController();
+      try{
+        const id=crypto.randomUUID();
+        const data=new FormData(form);
+        data.append('jobId',id);
+        workflow.disabled=includeStandard.disabled=fileInput.disabled=standardControls.disabled=true;
+        if(standard && 'serviceWorker' in navigator){
+          await navigator.serviceWorker.register('/sw.js',{scope:'/'});
+          await navigator.serviceWorker.ready;
+        }
+        let poller;
+        const responseText=await new Promise((resolve,reject)=>{
+          const xhr=new XMLHttpRequest();
+          xhr.open('POST','/upload?workflow='+chosen);
+          xhr.upload.onload=()=>{poller=pollProgress(id,polling.signal)};
+          xhr.upload.onprogress=ev=>{
+            if(ev.lengthComputable){
+              const pct=Math.round(8*ev.loaded/ev.total);
+              renderProgress({stage:'Video upload',percent:pct,detail:`Uploading source video · ${(ev.loaded/1048576).toFixed(1)} / ${(ev.total/1048576).toFixed(1)} MB`});
+            }
+          };
+          xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve(xhr.responseText):reject(new Error(xhr.responseText.replace(/<[^>]*>/g,' ').trim()));
+          xhr.onerror=()=>reject(new Error('Network error during source upload'));
+          xhr.send(data);
+        });
+        if(chosen==='x'){
+          polling.abort();
+          const result=JSON.parse(responseText);
+          renderProgress({stage:'X upload accepted',percent:100,detail:xDashboard.label(result)});
+          statusBox.textContent='No post was published. See the video library for availability.';
+        }else if(chosen==='direct'){
+          polling.abort();
+          lastDirectJob=id;
+          renderProgress({stage:'Upload complete',percent:100,detail:'Checking Facebook processing…'});
+          statusBox.textContent='MP4 uploaded. Facebook may still be processing it.';
+        }else{
+          await (poller||pollProgress(id,polling.signal));
+          statusBox.textContent=progressDetail.textContent;
+        }
+        form.reset();
+        workflow.value=chosen;
+        await loadVideos();
+      }catch(err){
+        polling.abort();
+        renderProgress({stage:'Failed',detail:err.message});
+        statusBox.textContent=`Processing failed: ${err.message}`;
+        await loadVideos();
+      }finally{
+        polling.abort();
+        workflow.disabled=includeStandard.disabled=fileInput.disabled=false;
+        if(facebookLogin.enabled){
+          await facebookLogin.refresh();
+          await reloadOptions();
+        }else updateWorkflow();
+        facebookLogin.lock(false);xDashboard.lock(false);
+      }
+    });
+    document.getElementById('refreshBtn').addEventListener('click',loadVideos);
+    loadVideos();
+  </script>
+</body>
+</html>

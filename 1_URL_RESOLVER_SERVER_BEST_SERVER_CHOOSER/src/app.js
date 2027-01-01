@@ -1,0 +1,11 @@
+const express = require('express');
+const videoRoutes = require('./routes/video.routes');
+const cacheRoutes = require('./routes/cache.routes');
+const errorHandler = require('./middlewares/error.middleware');
+const app = express();
+app.use(express.json());
+app.get('/', (req, res) => res.json({ success: true, message: 'Video Resolver API is running' }));
+app.use('/api/video', videoRoutes);
+app.use('/api/cache', cacheRoutes);
+app.use(errorHandler);
+module.exports = app;

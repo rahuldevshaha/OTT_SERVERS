@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#080a10" />
+  <title>Video Player</title>
+  <script>
+    const isXPlayer=new URLSearchParams(location.search).get('source')==='x';
+    if(!isXPlayer){
+      const styles=document.createElement('link');
+      styles.rel='stylesheet';styles.href='https://vjs.zencdn.net/8.10.0/video-js.css';
+      document.head.append(styles);
+    }
+  </script>
+  <script src="/js/inject.js"></script>
+  <link rel="stylesheet" href="/css/player.css" />
+</head>
+<body>
+<div id="result"></div>
+<script src="/js/x-player.js"></script>
+<script>
+  const ICONS = {
+    play:'<path d="m8 5 12 7-12 7z"/>', pause:'<path d="M8 5h3v14H8zM15 5h3v14h-3z"/>',
+    volume:'<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/>',
+    mute:'<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="m17 9 5 6m0-6-5 6"/>',
+    fullscreen:'<path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/>',
+    pip:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M13 12h6v5h-6z"/>',
+    settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2z"/>',
+    back:'<path d="M11 5 4 12l7 7"/><path d="M20 12H4"/>',
+    forward:'<path d="m13 5 7 7-7 7"/><path d="M4 12h16"/>'
+  };
+  function icon(name){return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`}
+  function showPlayer() {
+    const params = new URLSearchParams(window.location.search);
+    const key = params.get('key');
+    const source = params.get('source');
+    const direct = isXPlayer || source === 'facebook-direct';
+    const provider = isXPlayer ? 'X' : 'Facebook';
+    const apiPath = isXPlayer ? '/api/x/' : '/api/facebook-direct/';
+    if (!key) { document.getElementById('result').textContent = 'Missing video key.'; return; }
+    const url = source === 'tiktok'
+      ? `/tiktok-source/${encodeURIComponent(key)}.m3u8`
+      : source === 'imgbb'
+        ? `/imgbb-source/${encodeURIComponent(key)}.m3u8`
+        : source === 'custom'
+          ? `/custom-source/${encodeURIComponent(key)}.m3u8`
+          : source === 'internet-archive'
+            ? `/internet-archive-source/${encodeURIComponent(key)}.m3u8`
+            : source === 'backblaze'
+              ? `/backblaze-source/${encodeURIComponent(key)}.m3u8`
+              : source === 'telegram'
+                ? `/telegram-source/${encodeURIComponent(key)}.m3u8`
+                : source === 'facebook'
+                  ? `/facebook-source/${encodeURIComponent(key)}.m3u8`
+                : source === 'r2'
+                  ? `/r2-source/${encodeURIComponent(key)}.m3u8`
+                  : `/hls/${encodeURIComponent(key)}/master.m3u8`;
+    const result = document.getElementById('result');
+    result.innerHTML = `
+      <main class="stage" id="stage">
+        <div class="topbar"><div class="brand"><div class="brand-mark">▶</div><div class="brand-copy"><div class="brand-title">MEDIA PLAYER</div><div class="brand-sub">Premium playback experience</div></div></div><div class="source-pill">${source === 'tiktok' ? 'TikTok CDN' : source === 'imgbb' ? 'ImgBB CDN' : source === 'custom' ? 'Custom Server CDN' : source === 'internet-archive' ? 'Internet Archive' : source === 'backblaze' ? 'Backblaze B2' : source === 'telegram' ? 'Telegram' : isXPlayer ? 'X · MP4' : direct ? 'Facebook Direct' : source === 'facebook' ? 'Facebook' : source === 'r2' ? 'Cloudflare R2' : 'Local HLS'}</div></div>
+        ${isXPlayer?'<div class="video-js x-native"><video id="videoPlayer" playsinline preload="metadata"></video></div>':
+        `<video id="videoPlayer" class="video-js" playsinline preload="auto">${direct?'':`<source src="${url}">`}</video>`}
+        <button class="center-play" id="centerPlay" aria-label="Play">${icon('play')}</button><div class="buffering" id="buffering"></div><div class="toast" id="toast"></div><div class="error-note" id="errorNote">Playback paused by a stream error. Press play to retry.</div>
+        <section class="controls" id="controls">
+          <div class="seek-wrap" id="seekWrap" role="slider" aria-label="Seek" tabindex="0"><div class="seek-track"><div class="seek-buffer" id="seekBuffer"></div><div class="seek-progress" id="seekProgress"></div><div class="seek-thumb" id="seekThumb"></div></div></div>
+          <div class="control-row">
+            <div class="left-controls">
+              <button class="ctrl primary" id="playBtn" aria-label="Play or pause">${icon('play')}</button>
+              <button class="ctrl skip-btn" id="back10" aria-label="Back 10 seconds">↶<span>10s</span></button>
+              <button class="ctrl skip-btn" id="back5" aria-label="Back 5 seconds">↶<span>5s</span></button>
+              <button class="ctrl skip-btn" id="forward5" aria-label="Forward 5 seconds">↷<span>5s</span></button>
+              <button class="ctrl skip-btn" id="forward10" aria-label="Forward 10 seconds">↷<span>10s</span></button>
+              <span class="time"><span id="currentTime">0:00</span> <span class="muted">/</span> <span class="muted" id="duration">0:00</span></span>
+              <span class="hint">←/→ seek · Space play</span>
+            </div>
+            <div class="right-controls">
+              <div class="volume-box"><button class="ctrl" id="muteBtn" aria-label="Mute">${icon('volume')}</button><input class="volume-range" id="volumeRange" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume"></div>
+              <div class="select-wrap"><select class="speed-select" id="speedSelect" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1× Speed</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></div>
+              <button class="ctrl" id="pipBtn" aria-label="Picture in picture">${icon('pip')}</button>
+              <button class="ctrl" id="fullscreenBtn" aria-label="Fullscreen">${icon('fullscreen')}</button>
+            </div>
+          </div>
+        </section>
+      </main>`;
+    // Keep the browser's media buffer small on low-memory devices. This is
+    // separate from the SW decoded-segment cache and applies to all sources.
+    const reportedRamGb = Number(navigator.deviceMemory) || 4;
+    const cpuThreads = Number(navigator.hardwareConcurrency) || 2;
+    const lowMemory = reportedRamGb <= 2 || cpuThreads <= 2;
+    const moderateMemory = reportedRamGb <= 4 || cpuThreads <= 4;
+    const bufferProfile = lowMemory
+      ? { goalBufferLength: 6, maxBufferLength: 12, backBufferLength: 4 }
+      : moderateMemory
+        ? { goalBufferLength: 10, maxBufferLength: 20, backBufferLength: 8 }
+        : { goalBufferLength: 18, maxBufferLength: 36, backBufferLength: 15 };
+    const player = isXPlayer ? nativeXPlayer(document.getElementById('videoPlayer')) : videojs(document.getElementById('videoPlayer'), {
+      controls:false, fluid:false, preload:'auto',
+      html5:{vhs:{overrideNative:true,enableLowInitialPlaylist:false,smoothQualityChange:true,...bufferProfile,experimentalBufferBasedABR:false},nativeAudioTracks:false,nativeVideoTracks:false}
+    });
+    const $ = id => document.getElementById(id);
+    const stage=$('stage'), playBtn=$('playBtn'), centerPlay=$('centerPlay'), seekWrap=$('seekWrap'), seekProgress=$('seekProgress'), seekBuffer=$('seekBuffer'), seekThumb=$('seekThumb');
+    let seeking=false, toastTimer=null;
+    const fmt = n => { if(!Number.isFinite(n)||n<0)return '0:00'; const s=Math.floor(n); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+    const showToast = message => { $('toast').textContent=message; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('show'),850); };
+    const togglePlay = () => { if(player.paused()) player.play().catch(()=>{}); else player.pause(); };
+    const seekBy = seconds => { const d=player.duration(); if(!Number.isFinite(d))return; const t=Math.max(0,Math.min(d,player.currentTime()+seconds)); player.currentTime(t); showToast(`${seconds>0?'+':''}${seconds}s`); };
+    const setPlayState = () => { const paused=player.paused(); playBtn.innerHTML=icon(paused?'play':'pause'); centerPlay.innerHTML=icon('play'); centerPlay.classList.toggle('hidden',!paused); centerPlay.setAttribute('aria-label',paused?'Play':'Pause'); };
+    playBtn.addEventListener('click',togglePlay); centerPlay.addEventListener('click',togglePlay);
+    $('back10').addEventListener('click',()=>seekBy(-10)); $('back5').addEventListener('click',()=>seekBy(-5)); $('forward5').addEventListener('click',()=>seekBy(5)); $('forward10').addEventListener('click',()=>seekBy(10));
+    const updateTime = () => { const t=player.currentTime()||0,d=player.duration(); $('currentTime').textContent=fmt(t); $('duration').textContent=fmt(d); if(!seeking&&Number.isFinite(d)&&d>0){const p=Math.max(0,Math.min(100,t/d*100));seekProgress.style.width=p+'%';seekThumb.style.left=p+'%';} };
+    const updateBuffer = () => { const d=player.duration(); if(!Number.isFinite(d)||d<=0)return; const b=player.buffered(); let end=0; for(let i=0;i<b.length;i++){if(b.start(i)<=player.currentTime()+1)end=Math.max(end,b.end(i));} seekBuffer.style.width=Math.min(100,end/d*100)+'%'; };
+    const seekAt = clientX => { const rect=seekWrap.getBoundingClientRect(), ratio=Math.max(0,Math.min(1,(clientX-rect.left)/rect.width)), d=player.duration(); if(Number.isFinite(d)&&d>0)player.currentTime(ratio*d); };
+    seekWrap.addEventListener('pointerdown',e=>{seeking=true;seekWrap.setPointerCapture(e.pointerId);seekAt(e.clientX);});
+    seekWrap.addEventListener('pointermove',e=>{if(seeking){const rect=seekWrap.getBoundingClientRect(),p=Math.max(0,Math.min(100,(e.clientX-rect.left)/rect.width*100));seekProgress.style.width=p+'%';seekThumb.style.left=p+'%';}});
+    const finishSeek=e=>{if(!seeking)return;seekAt(e.clientX);seeking=false;updateTime();};
+    seekWrap.addEventListener('pointerup',finishSeek); seekWrap.addEventListener('pointercancel',()=>{seeking=false;updateTime();});
+    seekWrap.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();seekBy(-5)}if(e.key==='ArrowRight'){e.preventDefault();seekBy(5)}});
+    $('volumeRange').addEventListener('input',e=>{player.volume(Number(e.target.value));player.muted(Number(e.target.value)===0);$('muteBtn').innerHTML=icon(player.muted()?'mute':'volume');});
+    $('muteBtn').addEventListener('click',()=>{player.muted(!player.muted());$('muteBtn').innerHTML=icon(player.muted()?'mute':'volume');if(!player.muted()&&player.volume()===0){player.volume(.6);$('volumeRange').value=.6;}});
+    $('speedSelect').addEventListener('change',e=>{player.playbackRate(Number(e.target.value));showToast(`${e.target.value}× speed`);});
+    $('fullscreenBtn').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else stage.requestFullscreen?.();});
+    $('pipBtn').addEventListener('click',async()=>{const video=player.el().querySelector('video');try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else if(document.pictureInPictureEnabled&&video.requestPictureInPicture)await video.requestPictureInPicture();else showToast('Picture-in-picture unavailable');}catch(e){showToast('Picture-in-picture unavailable');}});
+    document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();togglePlay()}else if(e.key==='ArrowLeft'){e.preventDefault();seekBy(e.shiftKey?-10:-5)}else if(e.key==='ArrowRight'){e.preventDefault();seekBy(e.shiftKey?10:5)}else if(e.key.toLowerCase()==='m'){player.muted(!player.muted());$('muteBtn').innerHTML=icon(player.muted()?'mute':'volume')}else if(e.key.toLowerCase()==='f')$('fullscreenBtn').click();});
+    player.on('play',setPlayState);player.on('pause',setPlayState);player.on('ended',setPlayState);player.on('timeupdate',updateTime);player.on('durationchange',updateTime);player.on('progress',updateBuffer);player.on('loadedmetadata',()=>{updateTime();updateBuffer()});
+    let waitingSince=0, recoveryTimer=null, recoveryAttempts=0;
+    player.on('waiting',()=>{
+      $('buffering').classList.add('show');
+      if(!waitingSince) waitingSince=Date.now();
+      clearTimeout(recoveryTimer);
+      recoveryTimer=setTimeout(()=>{
+        if(player.paused() || player.readyState() >= 3) return;
+        const video=player.el().querySelector('video');
+        // Nudge the existing media element; do not reload the playlist or reset currentTime.
+        if(video && video.networkState === 2 && recoveryAttempts < 3){
+          recoveryAttempts++;
+          // Retry playback on the same media pipeline; preserve the playhead.
+          player.play().catch(()=>{});
+        }
+      }, 12000);
+    });
+    player.on('playing',()=>{waitingSince=0;recoveryAttempts=0;clearTimeout(recoveryTimer);$('buffering').classList.remove('show');$('errorNote').classList.remove('show')});
+    player.on('canplay',()=>$('buffering').classList.remove('show'));
+    // Show the dimensions actually decoded by the browser. Display sizing never
+    // changes the remote file, requests a different stream or restarts playback.
+    let originalSize=null;
+    if(direct){
+      stage.classList.add('direct-player');
+      const video=player.el().querySelector('video');
+      const detail=stage.querySelector('.brand-sub');
+      const sourceLabel=stage.querySelector('.source-pill');
+      const mode=document.createElement('button');
+      mode.type='button';
+      mode.className='direct-size';
+      mode.hidden=true;
+      sourceLabel.before(mode);
+      detail.textContent='Waiting for '+provider+'…';
+      const updateSize=()=>{
+        const w=video.videoWidth,h=video.videoHeight;
+        if(!w||!h)return;
+        const source=originalSize;
+        const lower=source && w*h<source.width*source.height;
+        const comparison=source?'Original '+source.width+'×'+source.height+'  ·  ':'';
+        detail.textContent=comparison+'Playing '+w+'×'+h;
+        detail.classList.toggle('smaller',Boolean(lower));
+        detail.title=lower?provider+' returned a lower resolution than the uploaded MP4.':'Resolution reported by the video player';
+        mode.hidden=Boolean(document.fullscreenElement) || w>=video.clientWidth || h>=video.clientHeight;
+        const fit=stage.classList.contains('direct-fit');
+        mode.textContent=fit?'Native size':'Fit';
+        mode.title=fit?'Show the video without enlarging it':'Enlarge the video to fit the player';
+        mode.setAttribute('aria-label',mode.title);
+      };
+      mode.onclick=()=>{stage.classList.toggle('direct-fit');updateSize()};
+      if(window.ResizeObserver)new ResizeObserver(updateSize).observe(video);
+      video.addEventListener('resize',updateSize);
+      document.addEventListener('fullscreenchange',updateSize);
+      player.on('loadedmetadata',updateSize);
+    }
+    let refreshCount=0;
+    async function loadDirect(resume=0,autoplay=false){
+      const note=$('errorNote');
+      note.classList.add('show');
+      note.textContent='Checking '+provider+' video…';
+      try{
+        for(let i=0;i<60;i++){
+          const response=await fetch(apiPath+encodeURIComponent(key)+'/source',{cache:'no-store'});
+          if(response.status===202){
+            note.textContent='Facebook is processing this MP4. Checking again in 10 seconds…';
+            await new Promise(r=>setTimeout(r,10000));
+            continue;
+          }
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok||!data.url)throw Error(data.error||provider+' MP4 unavailable. Refresh the library.');
+          originalSize=data.original || null;
+          note.classList.remove('show');
+          player.one('loadedmetadata',()=>{if(resume)player.currentTime(resume);if(autoplay)player.play().catch(()=>{})});
+          player.src({type:'video/mp4',src:data.url});
+          return;
+        }
+        throw Error('Facebook is still processing. Reopen this video later.');
+      }catch(e){note.textContent=e.message;note.classList.add('show')}
+    }
+    if(direct)loadDirect();
+    player.on('error',()=>{if(direct){
+      if(refreshCount++<1){loadDirect(player.currentTime()||0,!player.paused());return}
+      $('errorNote').textContent=provider+' MP4 playback failed. Reopen to request a fresh URL.';
+      $('errorNote').classList.add('show');return;
+    }const err=player.error();console.warn('[Player] HLS playback error (playhead preserved):',err&&err.message);$('buffering').classList.remove('show');$('errorNote').classList.add('show')});
+    setPlayState();
+  }
+  (async()=>{
+    if(isXPlayer){showPlayer();return;}
+    try{
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.onload=resolve;script.onerror=reject;
+        script.src='https://vjs.zencdn.net/8.10.0/video.min.js';
+        document.head.append(script);
+      });
+    }catch{document.getElementById('result').textContent='Could not load the video player. Check the connection and reload.';return;}
+    try{if(new URLSearchParams(location.search).get('source')!=='facebook-direct'&&'serviceWorker'in navigator){await navigator.serviceWorker.register('/sw.js',{scope:'/'});await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller){const last=Number(sessionStorage.getItem('sw-reload-ts')||0);if(Date.now()-last>10000){sessionStorage.setItem('sw-reload-ts',String(Date.now()));location.reload();return;}console.warn('Page is NOT controlled by Service Worker (don\'t use Ctrl+Shift+R)');}}}catch(e){console.warn('SW setup failed',e);}showPlayer();})();
+</script>
+</body>
+</html>

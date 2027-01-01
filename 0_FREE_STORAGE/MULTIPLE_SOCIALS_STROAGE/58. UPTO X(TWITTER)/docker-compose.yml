@@ -1,0 +1,20 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: png-hls-app
+    init: true
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3002
+      PROJECT_ROOT: /app
+      FFMPEG_PATH: ffmpeg
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./outputs:/app/outputs
+      - ./tmp:/app/tmp

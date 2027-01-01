@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  stream-app:
+    build: .
+    container_name: dynamic-stream
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+    # ভলিউম (যদি লোকাল ফাইল ব্যবহার করতে চান)
+    # volumes:
+    #   - ./videos:/app/videos
